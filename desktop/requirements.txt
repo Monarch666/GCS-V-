@@ -1,0 +1,4 @@
+pyside6
+pymavlink
+pyserial
+folium

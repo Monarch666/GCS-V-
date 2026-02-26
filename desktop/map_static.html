@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCS Map</title>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Segoe UI', sans-serif; }
+        #map { width: 100%; height: 100%; }
+        
+        .gps-warning {
+            background: rgba(255, 100, 0, 0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(255,100,0,0.5);
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .drone-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #4f46e5;
+            text-shadow: 0 0 10px #4f46e5;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+
+    <script>
+        window.onload = function() {
+            // Initialize Map
+            var map = L.map('map', {
+                zoomControl: false,
+                attributionControl: false
+            }).setView([0, 0], 3);
+
+            // Dark Matter Tile Layer
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                maxZoom: 20,
+                subdomains: 'abcd'
+            }).addTo(map);
+
+            var droneMarker = null;
+            var gpsWarning = null;
+
+            // Show warning initially
+            showGpsWarning();
+
+            function showGpsWarning() {
+                if (!gpsWarning) {
+                    gpsWarning = L.control({position: 'topright'});
+                    gpsWarning.onAdd = function () {
+                        var div = L.DomUtil.create('div', 'gps-warning');
+                        div.innerHTML = 'WAITING FOR GPS LOCK...';
+                        return div;
+                    };
+                    gpsWarning.addTo(map);
+                }
+            }
+
+            // Expose function to PyQt WebEngine globally so Qt can still call it after load
+            window.updateDronePosition = function(lat, lon, hdg) {
+                if (gpsWarning) {
+                    map.removeControl(gpsWarning);
+                    gpsWarning = null;
+                    // First lock zoom
+                    map.setView([lat, lon], 18);
+                }
+
+                var iconHtml = '<div class="drone-icon" style="transform: rotate(' + hdg + 'deg);">▲</div>';
+                
+                var icon = L.divIcon({
+                    html: iconHtml,
+                    className: 'dummy',
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 20]
+                });
+
+                if (droneMarker === null) {
+                    droneMarker = L.marker([lat, lon], {icon: icon}).addTo(map);
+                } else {
+                    droneMarker.setLatLng([lat, lon]);
+                    droneMarker.setIcon(icon);
+                }
+
+                // Smooth pan if off screen
+                if (!map.getBounds().contains([lat, lon])) {
+                    map.panTo([lat, lon]);
+                }
+            };
+        };
+    </script>
+</body>
+</html>
