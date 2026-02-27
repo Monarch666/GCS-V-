@@ -31,6 +31,14 @@ class MavlinkHandler:
             self.master.mav.request_data_stream_send(
                 self.master.target_system, self.master.target_component,
                 mavutil.mavlink.MAV_DATA_STREAM_ALL, 10, 1)
+            
+            # Explicitly request Position and Extra1 (GPS/Attitude) streams
+            self.master.mav.request_data_stream_send(
+                self.master.target_system, self.master.target_component,
+                mavutil.mavlink.MAV_DATA_STREAM_POSITION, 10, 1)
+            self.master.mav.request_data_stream_send(
+                self.master.target_system, self.master.target_component,
+                mavutil.mavlink.MAV_DATA_STREAM_EXTRA1, 10, 1)
 
             # Start reading loop
             asyncio.create_task(self.read_loop())
@@ -58,7 +66,7 @@ class MavlinkHandler:
                 data = msg.to_dict()
                 
                 # We need to broadcast it to the connected frontend clients
-                if msg_type in ['ATTITUDE', 'GLOBAL_POSITION_INT', 'HEARTBEAT', 'SYS_STATUS', 'VFR_HUD', 'NAV_CONTROLLER_OUTPUT']:
+                if msg_type in ['ATTITUDE', 'GLOBAL_POSITION_INT', 'HEARTBEAT', 'SYS_STATUS', 'VFR_HUD', 'NAV_CONTROLLER_OUTPUT', 'GPS_RAW_INT']:
                     if self.websocket_manager:
                         await self.websocket_manager.broadcast_json({"type": msg_type, "data": data})
 

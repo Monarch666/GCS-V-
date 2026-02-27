@@ -12,7 +12,8 @@ function App() {
     heading: 0,
     lat: 0, lon: 0,
     battery_voltage: 0, battery_current: 0, battery_remaining: 0,
-    armed: false, mode: 'UNKNOWN'
+    armed: false, mode: 'UNKNOWN',
+    gps_fix: 0, satellites_visible: 0
   });
   const [connected, setConnected] = useState(false);
   const [ws, setWs] = useState(null);
@@ -68,6 +69,12 @@ function App() {
               battery_voltage: msg.data.voltage_battery / 1000,
               battery_current: msg.data.current_battery / 100,
               battery_remaining: msg.data.battery_remaining
+            }));
+          } else if (msg.type === 'GPS_RAW_INT') {
+            setTelemetry(t => ({
+              ...t,
+              gps_fix: msg.data.fix_type,
+              satellites_visible: msg.data.satellites_visible
             }));
           }
         } catch (e) { /* ignore parse error */ }
